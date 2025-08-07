@@ -2,7 +2,6 @@ package com.fidenz.weather_api.controller.ResponseDTO;
 
 import lombok.Data;
 
-@Data
 public class WeatherResponseDTO {
 
 
