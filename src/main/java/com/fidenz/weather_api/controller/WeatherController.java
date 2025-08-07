@@ -26,4 +26,10 @@ public class WeatherController {
         return weatherService.getWeatherData();
     }
 
+
+    @GetMapping("/")
+    public String hello(){
+        return "hello world";
+    }
+
 }
