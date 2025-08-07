@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Verify OTP</title>
+</head>
+<body>
+<h2>Enter the OTP sent to your email</h2>
+<form th:action="@{/verify-otp}" method="post">
+    <div>
+        <label for="otp">OTP:</label>
+        <input type="text" id="otp" name="otp" required autofocus/>
+    </div>
+    <br/>
+    <div>
+        <button type="submit">Verify</button>
+    </div>
+</form>
+<div th:if="${errorMessage}" style="color: red;">
+    <p th:text="${errorMessage}"></p>
+</div>
+</body>
+</html>
