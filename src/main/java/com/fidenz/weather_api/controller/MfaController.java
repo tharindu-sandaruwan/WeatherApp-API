@@ -5,19 +5,20 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.bind.annotation.*;
 
-@Controller
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@CrossOrigin(origins = "http://localhost:5173", allowCredentials = "true")
 public class MfaController {
 
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
@@ -25,25 +26,25 @@ public class MfaController {
     @Autowired
     private OtpService otpService;
 
-    @GetMapping("/verify-otp")
-    public String showOtpVerificationPage() {
-        return "verify-otp";
-    }
-
     @PostMapping("/verify-otp")
-    public String verifyOtp(@RequestParam("otp") String otp, HttpSession session, RedirectAttributes redirectAttributes, HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<Map<String, Object>> verifyOtp(@RequestParam("otp") String otp,
+                                                         HttpSession session,
+                                                         HttpServletRequest request,
+                                                         HttpServletResponse response) {
+        Map<String, Object> responseMap = new HashMap<>();
+
         OAuth2User oAuth2User = (OAuth2User) session.getAttribute("unverifiedOauthUser");
         String authorizedClientRegistrationId = (String) session.getAttribute("unverifiedOauthClient");
 
         if (oAuth2User == null || authorizedClientRegistrationId == null) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Your session has expired. Please log in again.");
-            return "redirect:/";
+            responseMap.put("success", false);
+            responseMap.put("message", "Your session has expired. Please log in again.");
+            return ResponseEntity.badRequest().body(responseMap);
         }
 
         String email = oAuth2User.getAttribute("email");
 
         if (otpService.validateOtp(email, otp)) {
-
             OAuth2AuthenticationToken authentication = new OAuth2AuthenticationToken(
                     oAuth2User,
                     oAuth2User.getAuthorities(),
@@ -58,10 +59,13 @@ public class MfaController {
             session.removeAttribute("unverifiedOauthUser");
             session.removeAttribute("unverifiedOauthClient");
 
-            return "redirect:/weather";
+            responseMap.put("success", true);
+            responseMap.put("message", "OTP verified successfully");
+            return ResponseEntity.ok(responseMap);
         } else {
-            redirectAttributes.addFlashAttribute("errorMessage", "Invalid OTP. Please try again.");
-            return "redirect:/verify-otp";
+            responseMap.put("success", false);
+            responseMap.put("message", "Invalid OTP. Please try again.");
+            return ResponseEntity.badRequest().body(responseMap);
         }
     }
 }
